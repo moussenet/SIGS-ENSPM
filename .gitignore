@@ -1,0 +1,17 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+
+# Node
+node_modules/
+.next/
+
+# IDE / système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
