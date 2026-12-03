@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Logo from '@/components/Logo';
 
@@ -10,7 +11,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [erreur, setErreur] = useState('');
   const [chargement, setChargement] = useState(false);
+  const [compteCree, setCompteCree] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setCompteCree(params.get('compte') === 'cree');
+  }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -53,6 +60,12 @@ export default function LoginPage() {
           </p>
         </div>
 
+        {compteCree && (
+          <p className="text-sm text-green-800 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+            ✓ Compte créé. Vous pouvez maintenant vous connecter.
+          </p>
+        )}
+
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1">
             Email
@@ -92,6 +105,25 @@ export default function LoginPage() {
         >
           {chargement ? 'Connexion...' : 'Se connecter'}
         </button>
+
+        <div className="text-sm text-slate-600 text-center border-t border-slate-200 pt-4 space-y-1">
+          <p>Vous n&apos;avez pas de compte ?</p>
+          <p>
+            <Link
+              href="/activation"
+              className="text-blue-700 font-medium hover:underline"
+            >
+              Créer un compte étudiant
+            </Link>
+            <span className="mx-2 text-slate-400">·</span>
+            <Link
+              href="/activation/enseignant"
+              className="text-blue-700 font-medium hover:underline"
+            >
+              Créer un compte enseignant
+            </Link>
+          </p>
+        </div>
       </form>
     </main>
   );

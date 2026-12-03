@@ -3,6 +3,24 @@ from rest_framework.permissions import SAFE_METHODS, BasePermission
 from .models import Role
 
 
+class IsAdmin(BasePermission):
+    """Réservé à l'Administrateur (lecture et écriture)."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and user.role == Role.ADMIN)
+
+
+class IsChefDepartement(BasePermission):
+    """Réservé au Chef de département."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(
+            user and user.is_authenticated and user.role == Role.CHEF_DEPARTEMENT
+        )
+
+
 class IsAdminOrReadOnly(BasePermission):
     """Lecture pour tout utilisateur connecté, écriture réservée à l'Administrateur."""
 

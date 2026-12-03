@@ -23,11 +23,14 @@ async function rafraichir() {
 }
 
 export async function apiFetch(chemin, options = {}) {
+  const estFichier =
+    typeof FormData !== 'undefined' && options.body instanceof FormData;
+
   const envoyer = () =>
     fetch(`${API}${chemin}`, {
       ...options,
       headers: {
-        'Content-Type': 'application/json',
+        ...(estFichier ? {} : { 'Content-Type': 'application/json' }),
         ...(options.headers || {}),
         Authorization: `Bearer ${localStorage.getItem('access')}`,
       },

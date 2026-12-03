@@ -2,8 +2,10 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import BoutonRetour from '@/components/BoutonRetour';
 import Logo from '@/components/Logo';
 import { apiFetch, viderSession } from '@/lib/api';
+import { MENU_DEFAUT, MENUS } from '@/lib/menus';
 
 export const ROLES = {
   ADMIN: 'Administrateur',
@@ -13,19 +15,16 @@ export const ROLES = {
   ETUDIANT: 'Étudiant',
 };
 
-const MENU_DEFAUT = [{ href: '/dashboard', label: 'Tableau de bord' }];
-
-const MENUS = {
-  ADMIN: [
-    { href: '/dashboard', label: 'Tableau de bord' },
-    { href: '/dashboard/departements', label: 'Départements & filières' },
-  ],
-};
-
 const ProfilContext = createContext(null);
 
 export function useProfil() {
   return useContext(ProfilContext);
+}
+
+// /dashboard/departements -> /dashboard ; /dashboard/a/b -> /dashboard/a
+function pageParente(chemin) {
+  const parent = chemin.split('/').slice(0, -1).join('/');
+  return parent || '/dashboard';
 }
 
 export default function AppShell({ children }) {
@@ -63,6 +62,8 @@ export default function AppShell({ children }) {
   }
 
   const menu = MENUS[profil.role] ?? MENU_DEFAUT;
+  const parent = pageParente(pathname);
+  const afficherRetour = pathname !== '/dashboard';
 
   return (
     <ProfilContext.Provider value={profil}>
@@ -104,7 +105,17 @@ export default function AppShell({ children }) {
             })}
           </nav>
 
-          <main className="flex-1 p-6">{children}</main>
+          <main className="flex-1 p-6 space-y-4">
+            {afficherRetour && (
+              <BoutonRetour
+                href={parent}
+                label={
+                  parent === '/dashboard' ? 'Retour au tableau de bord' : 'Retour'
+                }
+              />
+            )}
+            {children}
+          </main>
         </div>
       </div>
     </ProfilContext.Provider>
