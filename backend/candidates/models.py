@@ -21,6 +21,7 @@ class Candidat(models.Model):
         related_name='candidat',
     )
 
+    retire = models.BooleanField(default=False)
     class Meta:
         ordering = ['matricule']
 

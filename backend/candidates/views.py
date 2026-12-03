@@ -14,6 +14,8 @@ from accounts.permissions import IsChefDepartement
 
 from .models import Candidat
 from .serializers import CandidatSerializer
+from django.contrib.auth import get_user_model
+from rest_framework.permissions import AllowAny
 
 TAILLE_MAX = 2 * 1024 * 1024  # 2 Mo (ENF-07)
 COLONNES_OBLIGATOIRES = ['matricule', 'nom', 'prenom', 'filiere', 'niveau']
@@ -257,3 +259,69 @@ class ImportCandidatsView(APIView):
                 candidat.utilisateur.save(update_fields=['is_active'])
 
         return Response({'apercu': False, **resume})
+
+def _candidat_activable(matricule):
+    matricule = str(matricule or '').strip().upper()
+    return Candidat.objects.select_related('utilisateur').filter(
+        matricule=matricule, retire=False
+    ).first()
+
+
+class ActivationVerifierView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        candidat = _candidat_activable(request.data.get('matricule'))
+        if candidat is None:
+            return Response(
+                {'detail': 'Matricule introuvable. Contactez votre chef de département.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if candidat.utilisateur_id:
+            return Response(
+                {'detail': 'Un compte existe déjà pour ce matricule.'},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({
+            'matricule': candidat.matricule,
+            'nom': candidat.nom,
+            'prenom': candidat.prenom,
+        })
+
+
+class ActivationCreerView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        candidat = _candidat_activable(request.data.get('matricule'))
+        email = str(request.data.get('email') or '').strip().lower()
+        password = request.data.get('password') or ''
+
+        if candidat is None:
+            return Response({'detail': 'Matricule introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+        if candidat.utilisateur_id:
+            return Response({'detail': 'Un compte existe déjà pour ce matricule.'}, status=status.HTTP_409_CONFLICT)
+        if not email or len(password) < 8:
+            return Response(
+                {'detail': 'Email requis et mot de passe de 8 caractères minimum.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        User = get_user_model()
+        if User.objects.filter(email__iexact=email).exists():
+            return Response({'detail': 'Cet email est déjà utilisé.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            user = User.objects.create_user(
+                email=email,
+                password=password,
+                first_name=candidat.prenom,
+                last_name=candidat.nom,
+                role='ETUDIANT',   # à adapter à vos valeurs de rôle
+            )
+            candidat.utilisateur = user
+            candidat.save(update_fields=['utilisateur'])
+
+        return Response({'detail': 'Compte créé. Vous pouvez vous connecter.'}, status=status.HTTP_201_CREATED)
