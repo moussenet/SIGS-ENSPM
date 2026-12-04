@@ -1,10 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Logo from '@/components/Logo';
 
 const API = process.env.NEXT_PUBLIC_API_URL;
+
+const TYPES_COMPTE = [
+  { valeur: 'etudiant', label: 'Étudiant', chemin: '/activation' },
+  { valeur: 'enseignant', label: 'Enseignant', chemin: '/activation/enseignant' },
+];
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -12,6 +16,8 @@ export default function LoginPage() {
   const [erreur, setErreur] = useState('');
   const [chargement, setChargement] = useState(false);
   const [compteCree, setCompteCree] = useState(false);
+  const [choixOuvert, setChoixOuvert] = useState(false);
+  const [typeCompte, setTypeCompte] = useState('');
   const router = useRouter();
 
   useEffect(() => {
@@ -45,6 +51,11 @@ export default function LoginPage() {
     } finally {
       setChargement(false);
     }
+  }
+
+  function continuerInscription() {
+    const choix = TYPES_COMPTE.find((t) => t.valeur === typeCompte);
+    if (choix) router.push(choix.chemin);
   }
 
   return (
@@ -106,23 +117,57 @@ export default function LoginPage() {
           {chargement ? 'Connexion...' : 'Se connecter'}
         </button>
 
-        <div className="text-sm text-slate-600 text-center border-t border-slate-200 pt-4 space-y-1">
-          <p>Vous n&apos;avez pas de compte ?</p>
-          <p>
-            <Link
-              href="/activation"
-              className="text-blue-700 font-medium hover:underline"
-            >
-              Créer un compte étudiant
-            </Link>
-            <span className="mx-2 text-slate-400">·</span>
-            <Link
-              href="/activation/enseignant"
-              className="text-blue-700 font-medium hover:underline"
-            >
-              Créer un compte enseignant
-            </Link>
-          </p>
+        <div className="border-t border-slate-200 pt-4 space-y-3">
+          <button
+            type="button"
+            onClick={() => setChoixOuvert((ouvert) => !ouvert)}
+            aria-expanded={choixOuvert}
+            aria-controls="choix-type-compte"
+            className="w-full flex items-center justify-center gap-2 text-sm text-blue-700 font-medium hover:underline"
+          >
+            Vous n&apos;avez pas de compte ?
+            <span aria-hidden="true">{choixOuvert ? '▴' : '▾'}</span>
+          </button>
+
+          {choixOuvert && (
+            <div id="choix-type-compte" className="space-y-3">
+              <div>
+                <label
+                  htmlFor="type-compte"
+                  className="block text-sm font-medium text-slate-700 mb-1"
+                >
+                  Type de compte à créer
+                </label>
+                <select
+                  id="type-compte"
+                  value={typeCompte}
+                  onChange={(e) => setTypeCompte(e.target.value)}
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-900 text-sm bg-white"
+                >
+                  <option value="">Choisir un type de compte</option>
+                  {TYPES_COMPTE.map((t) => (
+                    <option key={t.valeur} value={t.valeur}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={continuerInscription}
+                disabled={!typeCompte}
+                className="w-full border border-blue-600 text-blue-700 hover:bg-blue-50 disabled:opacity-50 disabled:hover:bg-transparent font-medium rounded-lg py-2 text-sm"
+              >
+                Continuer
+              </button>
+
+              <p className="text-xs text-slate-500">
+                Les comptes des chefs de département et des responsables
+                académiques sont créés par l&apos;administrateur.
+              </p>
+            </div>
+          )}
         </div>
       </form>
     </main>

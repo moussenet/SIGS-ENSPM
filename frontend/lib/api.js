@@ -1,5 +1,7 @@
 const API = process.env.NEXT_PUBLIC_API_URL;
-
+ if (!API) {
+  console.error('NEXT_PUBLIC_API_URL est manquant dans .env.local');
+ }
 export function viderSession() {
   localStorage.removeItem('access');
   localStorage.removeItem('refresh');
