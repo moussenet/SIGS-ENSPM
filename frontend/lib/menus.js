@@ -11,4 +11,8 @@ export const MENUS = {
     { href: '/dashboard/candidats', label: 'Candidats' },
     { href: '/dashboard/enseignants', label: 'Enseignants' },
   ],
+  ETUDIANT: [
+    { href: '/dashboard', label: 'Tableau de bord' },
+    { href: '/dashboard/dossier', label: 'Mon dossier' },
+  ],
 };

@@ -21,6 +21,19 @@ class IsChefDepartement(BasePermission):
         )
 
 
+class IsEtudiant(BasePermission):
+    """Réservé à un étudiant dont le compte est lié à une fiche candidat."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(
+            user
+            and user.is_authenticated
+            and user.role == Role.ETUDIANT
+            and hasattr(user, 'candidat')
+        )
+
+
 class IsAdminOrReadOnly(BasePermission):
     """Lecture pour tout utilisateur connecté, écriture réservée à l'Administrateur."""
 
