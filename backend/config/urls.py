@@ -8,5 +8,6 @@ urlpatterns = [
     path('api/v1/', include('academics.urls')),
     path('api/v1/', include('candidates.urls')),
     path('api/v1/', include('teachers.urls')),
+    path('api/v1/', include('campaigns.urls')),
     path('api/v1/', include('dossiers.urls')),
 ]

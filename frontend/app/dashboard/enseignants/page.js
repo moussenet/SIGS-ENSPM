@@ -39,6 +39,7 @@ export default function EnseignantsPage() {
   const [lignesErreur, setLignesErreur] = useState([]);
   const [totalErreurs, setTotalErreurs] = useState(0);
   const [succes, setSucces] = useState('');
+  const [edition, setEdition] = useState(null); // { id, texte }
 
   const charger = useCallback(async () => {
     const res = await apiFetch('/teachers/');
@@ -114,6 +115,27 @@ export default function EnseignantsPage() {
     const res = await apiFetch(`/teachers/${e.id}/reactiver/`, { method: 'POST' });
     if (res.ok) charger();
     else setErreur(messageErreur(await res.json().catch(() => ({}))));
+  }
+
+  async function enregistrerCompetences() {
+    setErreur('');
+    setSucces('');
+    const liste = edition.texte
+      .split(',')
+      .map((c) => c.trim())
+      .filter(Boolean);
+
+    const res = await apiFetch(`/teachers/${edition.id}/competences/`, {
+      method: 'POST',
+      body: JSON.stringify({ competences: liste }),
+    });
+    if (!res.ok) {
+      setErreur(messageErreur(await res.json().catch(() => ({}))));
+      return;
+    }
+    setEdition(null);
+    setSucces('Compétences enregistrées.');
+    charger();
   }
 
   if (profil.role !== 'CHEF_DEPARTEMENT') {
@@ -196,6 +218,7 @@ export default function EnseignantsPage() {
               <th className="px-4 py-3">Prénom</th>
               <th className="px-4 py-3">Email</th>
               <th className="px-4 py-3">Grade</th>
+              <th className="px-4 py-3">Compétences</th>
               <th className="px-4 py-3">Compte</th>
               <th className="px-4 py-3">Action</th>
             </tr>
@@ -203,7 +226,7 @@ export default function EnseignantsPage() {
           <tbody className="divide-y divide-slate-100">
             {enseignants.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-4 text-slate-500">
+                <td colSpan={7} className="px-4 py-4 text-slate-500">
                   Aucun enseignant pour le moment.
                 </td>
               </tr>
@@ -214,6 +237,57 @@ export default function EnseignantsPage() {
                 <td className="px-4 py-3 text-slate-800">{e.prenom}</td>
                 <td className="px-4 py-3 text-slate-700">{e.email}</td>
                 <td className="px-4 py-3 text-slate-700">{e.grade || '—'}</td>
+                <td className="px-4 py-3 text-slate-700 min-w-64">
+                  {edition?.id === e.id ? (
+                    <div className="space-y-2">
+                      <input
+                        autoFocus
+                        value={edition.texte}
+                        onChange={(ev) =>
+                          setEdition({ ...edition, texte: ev.target.value })
+                        }
+                        placeholder="Réseaux, Génie logiciel, IA"
+                        className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm text-slate-900"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          onClick={enregistrerCompetences}
+                          className="text-sm bg-blue-600 text-white rounded-lg px-3 py-1 hover:bg-blue-700"
+                        >
+                          Enregistrer
+                        </button>
+                        <button
+                          onClick={() => setEdition(null)}
+                          className="text-sm border border-slate-300 rounded-lg px-3 py-1 hover:bg-slate-50"
+                        >
+                          Annuler
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {e.competences.length === 0 && (
+                        <span className="text-slate-400">Non renseignées</span>
+                      )}
+                      {e.competences.map((c) => (
+                        <span
+                          key={c}
+                          className="text-xs bg-blue-100 text-blue-800 rounded-full px-2.5 py-1"
+                        >
+                          {c}
+                        </span>
+                      ))}
+                      <button
+                        onClick={() =>
+                          setEdition({ id: e.id, texte: e.competences.join(', ') })
+                        }
+                        className="text-xs text-blue-700 hover:underline"
+                      >
+                        {e.competences.length ? 'Modifier' : 'Ajouter'}
+                      </button>
+                    </div>
+                  )}
+                </td>
                 <td className="px-4 py-3">
                   <Statut valeur={e.statut} />
                 </td>
